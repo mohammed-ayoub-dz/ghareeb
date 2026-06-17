@@ -24,8 +24,9 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="ar"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      dir="rtl"
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

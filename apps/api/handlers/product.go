@@ -1,0 +1,117 @@
+package handlers
+
+import (
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/mohammed-ayoub-dz/ghareeb/cache"
+	"github.com/mohammed-ayoub-dz/ghareeb/database"
+	"github.com/mohammed-ayoub-dz/ghareeb/models"
+)
+
+func GetProducts(c fiber.Ctx) error {
+	var products []models.Product
+	cacheKey := "products:all"
+
+	err := cache.GetJSON(cacheKey, &products)
+	if err == nil {
+		return c.JSON(products) 
+	}
+
+	if err := database.DB.Find(&products).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch products"})
+	}
+
+	_ = cache.SetJSON(cacheKey, products, 5*time.Minute)
+
+	return c.JSON(products)
+}
+
+func GetProduct(c fiber.Ctx) error {
+	id := c.Params("id")
+	cacheKey := "product:" + id
+
+	var product models.Product
+	err := cache.GetJSON(cacheKey, &product)
+	if err == nil {
+		return c.JSON(product)
+	}
+
+	if err := database.DB.First(&product, id).Error; err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": "Product not found"})
+	}
+
+	_ = cache.SetJSON(cacheKey, product, 5*time.Minute)
+
+	return c.JSON(product)
+}
+
+func CreateProduct(c fiber.Ctx) error {
+	var product models.Product
+
+	if err := c.Bind().Body(&product); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+
+	if product.Name == "" || product.Price <= 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "Name and price are required"})
+	}
+
+	if err := database.DB.Create(&product).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to create product"})
+	}
+
+	_ = cache.Delete("products:all")
+
+	return c.Status(201).JSON(product)
+}
+
+func UpdateProduct(c fiber.Ctx) error {
+	id := c.Params("id")
+	var product models.Product
+
+	if err := database.DB.First(&product, id).Error; err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": "Product not found"})
+	}
+
+	var updateData models.Product
+	if err := c.Bind().Body(&updateData); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+
+	product.Name = updateData.Name
+	product.Price = updateData.Price
+	product.Image = updateData.Image
+	product.Discount = updateData.Discount
+	product.Description = updateData.Description
+	product.Size = updateData.Size
+
+	if err := database.DB.Save(&product).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to update product"})
+	}
+
+
+	_ = cache.Delete("products:all")
+	_ = cache.Delete("product:" + id)
+
+	return c.JSON(product)
+}
+
+func DeleteProduct(c fiber.Ctx) error {
+	id := c.Params("id")
+
+
+	var product models.Product
+	if err := database.DB.First(&product, id).Error; err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": "Product not found"})
+	}
+
+	if err := database.DB.Delete(&product).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to delete product"})
+	}
+
+	_ = cache.Delete("products:all")
+	_ = cache.Delete("product:" + id)
+
+	return c.SendStatus(204) 
+}

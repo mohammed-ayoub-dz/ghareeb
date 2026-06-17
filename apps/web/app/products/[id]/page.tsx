@@ -35,20 +35,17 @@ export default function ProductPage() {
   const imageRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
 
-  // منتجات عشوائية (6) باستثناء المنتج الحالي
   const relatedProducts = useMemo(() => {
     const others = products.filter((p) => p.id !== product.id);
     return shuffleArray(others, 6);
   }, [product.id]);
 
-  // Refs لبطاقات المنتجات الإضافية
   const relatedTitleRef = useRef<HTMLHeadingElement>(null);
   const relatedGridRef = useRef<HTMLDivElement>(null);
   const relatedCardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // أنيميشن المنتج الرئيسي
       gsap.fromTo(
         imageRef.current,
         { x: -60, opacity: 0, rotationY: -10 },
@@ -72,7 +69,6 @@ export default function ProductPage() {
         }
       );
 
-      // أنيميشن قسم "منتجات قد تعجبك"
       gsap.fromTo(
         relatedTitleRef.current,
         { y: 40, opacity: 0 },
@@ -113,7 +109,6 @@ export default function ProductPage() {
 
   return (
     <div className="min-h-screen w-full bg-white relative text-gray-800">
-      {/* خلفية شبكية */}
       <div
         className="absolute inset-0 z-0 pointer-events-none"
         style={{
@@ -147,7 +142,6 @@ export default function ProductPage() {
           </div>
         </div>
 
-        {/* قسم المنتجات الإضافية */}
         {relatedProducts.length > 0 && (
           <div className="max-w-7xl mx-auto mt-20 pt-12 border-t border-gray-200/60">
             <h2
