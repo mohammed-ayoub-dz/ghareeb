@@ -15,12 +15,14 @@ func GetOrders(c fiber.Ctx) error {
 
 	err := cache.GetJSON(cacheKey, &orders)
 	if err == nil {
-		return c.JSON(orders) 
+		return c.JSON(orders)
 	}
 
-	if err := database.DB.Order("created_at DESC").Find(&orders).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch orders"})
+	if err := database.DB.Preload("Items").Order("created_at DESC").Find(&orders).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في جلب الطلبات" , "message" : err})
 	}
+
+	
 
 	_ = cache.SetJSON(cacheKey, orders, 5*time.Minute)
 
@@ -37,8 +39,8 @@ func GetOrder(c fiber.Ctx) error {
 		return c.JSON(order)
 	}
 
-	if err := database.DB.First(&order, id).Error; err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": "Order not found"})
+	if err := database.DB.Preload("Items").First(&order, id).Error; err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": "الطلب غير موجود"})
 	}
 
 	_ = cache.SetJSON(cacheKey, order, 5*time.Minute)
@@ -47,22 +49,59 @@ func GetOrder(c fiber.Ctx) error {
 }
 
 func CreateOrder(c fiber.Ctx) error {
-	var order models.Order
-
-	if err := c.Bind().Body(&order); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	var input struct {
+		models.Order
+		Items []models.OrderItem `json:"items"`
 	}
 
-	if order.FirstName == "" || order.LastName == "" || order.Phone == "" || order.State == "" {
-		return c.Status(400).JSON(fiber.Map{"error": "All fields are required"})
+	if err := c.Bind().Body(&input); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "بيانات الطلب غير صالحة"})
 	}
 
-	if order.Status == "" {
-		order.Status = "pending"
+	if input.FirstName == "" || input.LastName == "" || input.Phone == "" || input.State == "" {
+		return c.Status(400).JSON(fiber.Map{"error": "جميع الحقول الأساسية مطلوبة"})
 	}
 
-	if err := database.DB.Create(&order).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to create order"})
+	if len(input.Items) == 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "يجب إضافة منتج واحد على الأقل"})
+	}
+
+	if input.Status == "" {
+		input.Status = "pending"
+	}
+
+	tx := database.DB.Begin()
+
+	order := input.Order
+	if err := tx.Create(&order).Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في إنشاء الطلب"})
+	}
+
+	for i := range input.Items {
+		input.Items[i].OrderID = order.ID
+		if input.Items[i].ProductID == 0 {
+			tx.Rollback()
+			return c.Status(400).JSON(fiber.Map{"error": "معرف المنتج مطلوب لكل عنصر"})
+		}
+		var product models.Product
+		if err := tx.First(&product, input.Items[i].ProductID).Error; err != nil {
+			tx.Rollback()
+			return c.Status(404).JSON(fiber.Map{"error": "المنتج غير موجود"})
+		}
+	}
+
+	if err := tx.Create(&input.Items).Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في إضافة عناصر الطلب"})
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في حفظ الطلب"})
+	}
+
+	if err := database.DB.Preload("Items").First(&order, order.ID).Error; err != nil {
 	}
 
 	_ = cache.Delete("orders:all")
@@ -72,25 +111,72 @@ func CreateOrder(c fiber.Ctx) error {
 
 func UpdateOrder(c fiber.Ctx) error {
 	id := c.Params("id")
+
 	var order models.Order
-
 	if err := database.DB.First(&order, id).Error; err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": "Order not found"})
+		return c.Status(404).JSON(fiber.Map{"error": "الطلب غير موجود"})
 	}
 
-	var updateData models.Order
-	if err := c.Bind().Body(&updateData); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	var input struct {
+		FirstName string               `json:"first_name"`
+		LastName  string               `json:"last_name"`
+		Phone     string               `json:"phone"`
+		State     string               `json:"state"`
+		Status    string               `json:"status"`
+		Items     []models.OrderItem   `json:"items"`
 	}
 
-	order.FirstName = updateData.FirstName
-	order.LastName = updateData.LastName
-	order.Phone = updateData.Phone
-	order.State = updateData.State
-	order.Status = updateData.Status
+	if err := c.Bind().Body(&input); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "بيانات الطلب غير صالحة"})
+	}
 
-	if err := database.DB.Save(&order).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to update order"})
+	order.FirstName = input.FirstName
+	order.LastName = input.LastName
+	order.Phone = input.Phone
+	order.State = input.State
+	if input.Status != "" {
+		order.Status = input.Status
+	}
+
+	tx := database.DB.Begin()
+
+	if err := tx.Save(&order).Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في تحديث الطلب"})
+	}
+
+	if input.Items != nil {
+		if err := tx.Where("order_id = ?", order.ID).Delete(&models.OrderItem{}).Error; err != nil {
+			tx.Rollback()
+			return c.Status(500).JSON(fiber.Map{"error": "فشل في تحديث عناصر الطلب"})
+		}
+
+		if len(input.Items) > 0 {
+			for i := range input.Items {
+				input.Items[i].OrderID = order.ID
+				if input.Items[i].ProductID == 0 {
+					tx.Rollback()
+					return c.Status(400).JSON(fiber.Map{"error": "معرف المنتج مطلوب لكل عنصر"})
+				}
+				var product models.Product
+				if err := tx.First(&product, input.Items[i].ProductID).Error; err != nil {
+					tx.Rollback()
+					return c.Status(404).JSON(fiber.Map{"error": "المنتج غير موجود"})
+				}
+			}
+			if err := tx.Create(&input.Items).Error; err != nil {
+				tx.Rollback()
+				return c.Status(500).JSON(fiber.Map{"error": "فشل في إضافة عناصر الطلب الجديدة"})
+			}
+		}
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في حفظ التغييرات"})
+	}
+
+	if err := database.DB.Preload("Items").First(&order, order.ID).Error; err != nil {
 	}
 
 	_ = cache.Delete("orders:all")
@@ -104,15 +190,28 @@ func DeleteOrder(c fiber.Ctx) error {
 
 	var order models.Order
 	if err := database.DB.First(&order, id).Error; err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": "Order not found"})
+		return c.Status(404).JSON(fiber.Map{"error": "الطلب غير موجود"})
 	}
 
-	if err := database.DB.Delete(&order).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to delete order"})
+	tx := database.DB.Begin()
+
+	if err := tx.Where("order_id = ?", order.ID).Delete(&models.OrderItem{}).Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في حذف عناصر الطلب"})
+	}
+
+	if err := tx.Delete(&order).Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في حذف الطلب"})
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		tx.Rollback()
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في تنفيذ الحذف"})
 	}
 
 	_ = cache.Delete("orders:all")
 	_ = cache.Delete("order:" + id)
 
-	return c.SendStatus(204) 
+	return c.SendStatus(204)
 }

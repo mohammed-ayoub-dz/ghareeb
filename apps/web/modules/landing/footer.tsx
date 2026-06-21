@@ -4,8 +4,8 @@ import gsap from "gsap";
 
 const footerLinks = [
   { name: "الرئيسية", href: "/" },
-  { name: "منتجاتنا", href: "/products" },
-  { name: "اتصل بنا", href: "/contact" },
+  { name: "منتجاتنا", href: "#products" },
+  { name: "اتصل بنا", href: "https://www.instagram.com/ghareeb.brand1/" , target:"_blank" },
 ];
 
 export default function Footer() {
@@ -31,6 +31,7 @@ export default function Footer() {
           {footerLinks.map((link) => (
             <Link
               key={link.href}
+              target={ link?.target}
               href={link.href}
               className="text-muted-foreground hover:text-foreground transition-colors duration-200 hover:underline underline-offset-2"
             >
@@ -42,6 +43,12 @@ export default function Footer() {
         <p className="text-muted-foreground/70 text-xs whitespace-nowrap">
           &copy; {new Date().getFullYear()} غريب. جميع الحقوق محفوظة.
         </p>
+        <Link href="https://www.instagram.com/mohammedayoub.27/" className="text-[5px] text-gray-500">
+          
+        <p className="text-[11px]">
+          تم التطوير بواسطة @mohammedayoub.27 
+        </p>
+        </Link>
       </div>
     </footer>
   );

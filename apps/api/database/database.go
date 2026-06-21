@@ -16,7 +16,7 @@ var DB *gorm.DB
 func InitDB() error {
 	host := os.Getenv("DB_HOST")
 	if host == "" {
-		host = "localhost"
+		host = "127.0.0.1"
 	}
 	port := os.Getenv("DB_PORT")
 	if port == "" {
@@ -28,7 +28,7 @@ func InitDB() error {
 	}
 	password := os.Getenv("DB_PASSWORD")
 	if password == "" {
-		password = "postgres"
+		password = "123"
 	}
 	dbname := os.Getenv("DB_NAME")
 	if dbname == "" {

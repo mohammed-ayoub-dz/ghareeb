@@ -1,84 +1,87 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { ShoppingCart, Star } from "lucide-react";
+import { ShoppingCart, Star, Loader2 } from "lucide-react";
+import { API } from "@/lib/api";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const products = [
-  {
-    id: "prod-001",
-    name: "قميص أبيض بسحاب",
-    type: "سحاب كامل (Zip-up)",
-    color: "أبيض",
-    price: 3900,
-    image: "/Screenshot From 2026-06-16 05-55-21.png",
-    description: "قميص كلاسيكي باللون الأبيض الناصع مع سحاب كامل وطبعة بسيطة على الصدر.",
-    sizes: ["S", "M", "L", "XL"],
-    inStock: true,
-    rating: 4.5,
-  },
-  {
-    id: "prod-002",
-    name: "قميص أزرق سماوي عادي",
-    type: "بلوفر (Pullover)",
-    color: "أزرق سماوي",
-    price: 3500,
-    image: "/Screenshot From 2026-06-16 05-55-35.png",
-    description: "قميص مريح بلون أزرق سماوي هادئ، يتميز بجيوب أمامية وطبعة ناعمة.",
-    sizes: ["M", "L", "XL"],
-    inStock: true,
-    rating: 4.7,
-  },
-  {
-    id: "prod-003",
-    name: "قميص رمادي فاتح بسحاب",
-    type: "سحاب كامل (Zip-up)",
-    color: "رمادي فاتح",
-    price: 3900,
-    image: "/Screenshot From 2026-06-16 05-55-47.png",
-    description: "قميص رمادي كاجوال بخامات ممتازة وسحاب متين، مثالي للمظهر اليومي.",
-    sizes: ["S", "M", "L"],
-    inStock: false,
-    rating: 4.3,
-  },
-  {
-    id: "prod-004",
-    name: "قميص رمادي غامق عادي",
-    type: "بلوفر (Pullover)",
-    color: "رمادي غامق",
-    price: 3500,
-    image: "/Screenshot From 2026-06-16 05-55-57.png",
-    description: "قميص بلوفر بلون رمادي فاحم وتصميم مريح وعصري.",
-    sizes: ["S", "M", "L", "XL", "XXL"],
-    inStock: true,
-    rating: 4.8,
-  },
-  {
-    id: "prod-005",
-    name: "قميص أسود مطفي عادي",
-    type: "بلوفر (Pullover)",
-    color: "أسود",
-    price: 3700,
-    image: "/Screenshot From 2026-06-16 05-56-02.png",
-    description: "قميص أسود أنيق وناعم، قطعة أساسية لا غنى عنها في خزانة ملابسك.",
-    sizes: ["M", "L", "XL"],
-    inStock: true,
-    rating: 4.9,
-  },
-];
+interface ProductFromAPI {
+  id: number;
+  name: string;
+  price: number;
+  image: string;
+  discount: number;
+  description: string;
+  size: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface DisplayProduct {
+  id: number;
+  name: string;
+  price: number;
+  image: string;
+  description: string;
+  sizes: string[];
+  inStock: boolean;
+  rating: number;
+  color?: string;
+  type?: string;
+}
 
 export default function ProductSection() {
+  const [products, setProducts] = useState<DisplayProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await fetch(`${API}/api/products`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data: ProductFromAPI[] = await res.json();
+
+      const displayProducts: DisplayProduct[] = data.map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        image: p.image || "/placeholder-image.png",
+        description: p.description || "لا يوجد وصف",
+        sizes: p.size ? p.size.split(",").map((s) => s.trim()) : ["M"],
+        inStock: true,
+        rating: 4.5,
+      }));
+
+      setProducts(displayProducts);
+    } catch (err: any) {
+      console.error("Error fetching products:", err);
+      setError("فشل تحميل المنتجات. حاول مرة أخرى.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    if (loading || products.length === 0) return;
+
     const ctx = gsap.context(() => {
       gsap.fromTo(
         titleRef.current,
@@ -116,37 +119,62 @@ export default function ProductSection() {
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [loading, products]);
+
+
+
+  if (loading) {
+    return (
+      <section className="py-16 px-4 md:px-8 flex justify-center items-center min-h-[400px]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="py-16 px-4 md:px-8 text-center">
+        <p className="text-red-500 mb-4">{error}</p>
+        <Button onClick={fetchProducts}>محاولة مرة أخرى</Button>
+      </section>
+    );
+  }
 
   return (
-    <section ref={sectionRef} className="relative py-16 px-4 md:px-8 bg-gradient-to-b from-background to-muted/20">
+    <section id="products" ref={sectionRef} className="relative py-16 px-4 md:px-8 bg-gradient-to-b from-background to-muted/20">
       <div className="max-w-7xl mx-auto">
-        <h1
-          ref={titleRef}
-          className="text-4xl md:text-5xl font-extrabold text-center mb-12 tracking-tight"
-        >
-          منتجاتنا
-        </h1>
+        <div className="flex items-center justify-between mb-12">
+          <h1
+            ref={titleRef}
+            className="text-4xl md:text-5xl font-extrabold tracking-tight"
+          >
+            منتجاتنا
+          </h1>
+          <Button variant="outline" size="sm" onClick={fetchProducts}>
+            تحديث
+          </Button>
+        </div>
 
         <div
           ref={gridRef}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
-          {products.map((product, index) => {
-            const stars = Array.from({ length: 5 }, (_, i) => i < Math.floor(product.rating) ? 1 : 0);
-            return (
+          {products.map((product, index) => (
+            <Link href={`/products/${product.id}`} key={product.id} passHref>
               <Card
-                key={product.id}
                 ref={(el) => {
                   cardRefs.current[index] = el;
                 }}
-                className="group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card/50 backdrop-blur-sm border-border/50"
+                className="group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card/50 backdrop-blur-sm border-border/50 cursor-pointer"
               >
                 <div className="relative aspect-square overflow-hidden bg-muted/30">
                   <img
                     src={product.image}
                     alt={product.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/placeholder-image.png";
+                    }}
                   />
                   {!product.inStock && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -163,26 +191,11 @@ export default function ProductSection() {
                       {product.name}
                     </h3>
                     <span className="text-sm font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                      {product.type}
+                      {product.type || "ملابس"}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                    <span>اللون: {product.color}</span>
-                    <span className="mx-1">•</span>
-                    <div className="flex items-center gap-0.5">
-                      {stars.map((filled, i) => (
-                        <Star
-                          key={i}
-                          className={`w-3.5 h-3.5 ${
-                            filled ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"
-                          }`}
-                        />
-                      ))}
-                      <span className="ml-1 text-xs">{product.rating}</span>
-                    </div>
-                  </div>
-
+                
                   <p className="text-sm text-muted-foreground line-clamp-2">
                     {product.description}
                   </p>
@@ -200,21 +213,14 @@ export default function ProductSection() {
                 </CardContent>
 
                 <CardFooter className="p-4 pt-0 flex items-center justify-between">
-                  <span className="text-xl font-bold text-primary">
+                  <span className="text-2xl mt-4 font-bold text-primary">
                     {product.price.toLocaleString()} DA
                   </span>
-                  <Button
-                    size="sm"
-                    className="gap-1.5 rounded-full"
-                    disabled={!product.inStock}
-                  >
-                    <ShoppingCart className="w-4 h-4" />
-                    أضف
-                  </Button>
+                  
                 </CardFooter>
               </Card>
-            );
-          })}
+            </Link>
+          ))}
         </div>
       </div>
     </section>

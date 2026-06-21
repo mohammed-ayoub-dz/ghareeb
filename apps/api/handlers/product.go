@@ -15,11 +15,11 @@ func GetProducts(c fiber.Ctx) error {
 
 	err := cache.GetJSON(cacheKey, &products)
 	if err == nil {
-		return c.JSON(products) 
+		return c.JSON(products)
 	}
 
 	if err := database.DB.Find(&products).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch products"})
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في جلب المنتجات"})
 	}
 
 	_ = cache.SetJSON(cacheKey, products, 5*time.Minute)
@@ -38,7 +38,7 @@ func GetProduct(c fiber.Ctx) error {
 	}
 
 	if err := database.DB.First(&product, id).Error; err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": "Product not found"})
+		return c.Status(404).JSON(fiber.Map{"error": "المنتج غير موجود"})
 	}
 
 	_ = cache.SetJSON(cacheKey, product, 5*time.Minute)
@@ -50,17 +50,16 @@ func CreateProduct(c fiber.Ctx) error {
 	var product models.Product
 
 	if err := c.Bind().Body(&product); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+		return c.Status(400).JSON(fiber.Map{"error": "بيانات الطلب غير صالحة"})
 	}
 
 	if product.Name == "" || product.Price <= 0 {
-		return c.Status(400).JSON(fiber.Map{"error": "Name and price are required"})
+		return c.Status(400).JSON(fiber.Map{"error": "الاسم والسعر مطلوبان"})
 	}
 
 	if err := database.DB.Create(&product).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to create product"})
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في إنشاء المنتج", "details": err.Error()})
 	}
-
 	_ = cache.Delete("products:all")
 
 	return c.Status(201).JSON(product)
@@ -71,12 +70,12 @@ func UpdateProduct(c fiber.Ctx) error {
 	var product models.Product
 
 	if err := database.DB.First(&product, id).Error; err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": "Product not found"})
+		return c.Status(404).JSON(fiber.Map{"error": "المنتج غير موجود"})
 	}
 
 	var updateData models.Product
 	if err := c.Bind().Body(&updateData); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+		return c.Status(400).JSON(fiber.Map{"error": "بيانات الطلب غير صالحة"})
 	}
 
 	product.Name = updateData.Name
@@ -87,9 +86,8 @@ func UpdateProduct(c fiber.Ctx) error {
 	product.Size = updateData.Size
 
 	if err := database.DB.Save(&product).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to update product"})
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في تحديث المنتج"})
 	}
-
 
 	_ = cache.Delete("products:all")
 	_ = cache.Delete("product:" + id)
@@ -100,18 +98,17 @@ func UpdateProduct(c fiber.Ctx) error {
 func DeleteProduct(c fiber.Ctx) error {
 	id := c.Params("id")
 
-
 	var product models.Product
 	if err := database.DB.First(&product, id).Error; err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": "Product not found"})
+		return c.Status(404).JSON(fiber.Map{"error": "المنتج غير موجود"})
 	}
 
 	if err := database.DB.Delete(&product).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to delete product"})
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في حذف المنتج"})
 	}
 
 	_ = cache.Delete("products:all")
 	_ = cache.Delete("product:" + id)
 
-	return c.SendStatus(204) 
+	return c.SendStatus(204)
 }

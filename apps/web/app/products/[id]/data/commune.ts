@@ -2551,7 +2551,7 @@ export const commune = [
     post_code: "09001",
     name: "Blida",
     wilaya_id: "9",
-    ar_name: "البليدة\u200e,
+    ar_name: "البليدة",
     longitude: "36.4802972",
     latitude: "2.7659184"
   },
@@ -4000,7 +4000,7 @@ export const commune = [
     post_code: "14001",
     name: "Tiaret",
     wilaya_id: "14",
-    ar_name: "تيارت\u200e,
+    ar_name: "تيارت",
     longitude: "35.3599696",
     latitude: "1.3215754"
   },
@@ -6070,7 +6070,7 @@ export const commune = [
     post_code: "19001",
     name: "Setif",
     wilaya_id: "19",
-    ar_name: "سطيف\u200e,
+    ar_name: "سطيف",
     longitude: "36.1904969",
     latitude: "5.350173"
   },

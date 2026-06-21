@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -246,12 +247,19 @@ export default function HeroSection() {
         </p>
 
         <div ref={ctaRef} className="mt-12 flex gap-4 justify-center">
+          <Link href="#products">
+
+            
           <Button className="p-6" >
             تصفح المنتجات
           </Button>
+          </Link>
+          <Link href={"https://www.instagram.com/ghareeb.brand1/"} target="_blank">
+
           <Button variant={"outline"} className="p-6">
             تواصل معنا
           </Button>
+          </Link>
         </div>
       </div>
 

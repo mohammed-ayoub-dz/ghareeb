@@ -20,13 +20,13 @@ export const ProductImage = forwardRef<HTMLDivElement, ProductImageProps>(
         ref={ref}
         className="relative aspect-square w-full bg-muted/30 rounded-2xl overflow-hidden shadow-xl group"
       >
-        <Image
+        <img
           src={product.image}
           alt={product.name}
-          fill
+
           className="object-cover transition-transform duration-300 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, 50vw"
-          priority
+          
         />
         {!product.inStock && (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-10">

@@ -1,12 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ChevronLeft, ShoppingCart, Star } from "lucide-react";
-import { products } from "@/lib/product-data";
+import { ChevronLeft, ShoppingCart, Star, Loader2 } from "lucide-react";
+import { API } from "@/lib/api";
 import { ProductImage } from "@/modules/products/product-image";
 import { ProductDetails } from "@/modules/products/product-details";
 import { ProductActions } from "@/modules/products/product-actions";
@@ -28,23 +29,142 @@ function shuffleArray<T>(array: T[], count: number): T[] {
 
 export default function ProductPage() {
   const params = useParams();
-  const productId = (params?.id as string) || "prod-001";
-  const product = products.find((p) => p.id === productId) || products[0];
-
+  const router = useRouter();
+  const productId = (params?.id as string) || "";
+  const [product, setProduct] = useState<any>(null);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [orderSuccess, setOrderSuccess] = useState(false);
+const [orderDialogOpen, setOrderDialogOpen] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
-
-  const relatedProducts = useMemo(() => {
-    const others = products.filter((p) => p.id !== product.id);
-    return shuffleArray(others, 6);
-  }, [product.id]);
-
   const relatedTitleRef = useRef<HTMLHeadingElement>(null);
   const relatedGridRef = useRef<HTMLDivElement>(null);
   const relatedCardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
+    if (!productId) {
+      router.push("/");
+      return;
+    }
+
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const productRes = await fetch(`${API}/api/products/${productId}`, {
+          credentials: "include",
+        });
+        if (!productRes.ok) {
+          if (productRes.status === 404) {
+            router.push("/404");
+            return;
+          }
+
+          if (productRes.status === 429) {
+            throw new Error("لقد ارسلت الكثير من الطلبات يرجى الانتظار لثواني ثم اعادة المحاولة")
+          }
+          throw new Error("فشل تحميل المنتج");
+        }
+        const productData = await productRes.json();
+
+        const allRes = await fetch(`${API}/api/products`, {
+          credentials: "include",
+        });
+        if (!allRes.ok) throw new Error("فشل تحميل المنتجات");
+        const allData = await allRes.json();
+
+        setProduct(productData);
+        setAllProducts(allData);
+      } catch (err : any) {
+        setError(err.message || "حدث خطأ غير متوقع");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [productId, router]);
+
+  const displayProduct = useMemo(() => {
+    if (!product) return null;
+    return {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image || "/placeholder-image.png",
+      description: product.description || "لا يوجد وصف",
+      sizes: product.size ? product.size.split(",").map((s: string) => s.trim()) : ["M"],
+      inStock: true,
+      rating: 4.5,
+      color: "متعدد",
+      type: "ملابس",
+      discount: product.discount || 0,
+    };
+  }, [product]);
+
+  const relatedProducts = useMemo(() => {
+    if (!displayProduct) return [];
+    const others = allProducts.filter((p) => p.id !== displayProduct.id);
+    const shuffled = shuffleArray(others, 6);
+    return shuffled.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      image: p.image || "/placeholder-image.png",
+      description: p.description || "",
+      sizes: p.size ? p.size.split(",").map((s: string) => s.trim()) : ["M"],
+      inStock: true,
+      rating: 4.5,
+      color: "متعدد",
+    }));
+  }, [allProducts, displayProduct]);
+
+  const handleCreateOrder = async (orderData: {
+    first_name: string;
+    last_name: string;
+    phone: string;
+    state: string;
+    items: { product_id: number; quantity: number; price: number }[];
+  }) => {
+    setOrderSubmitting(true);
+    setOrderError(null);
+    setOrderSuccess(false);
+
+    try {
+      const response = await fetch(`${API}/api/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(orderData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "فشل إنشاء الطلب");
+      }
+
+      const result = await response.json();
+      setOrderSuccess(true);
+      return result;
+    } catch (err : any) {
+      setOrderError(err.message || "حدث خطأ أثناء إنشاء الطلب");
+      throw err;
+    } finally {
+      setOrderSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (loading || !displayProduct) return;
+
     const ctx = gsap.context(() => {
       gsap.fromTo(
         imageRef.current,
@@ -57,6 +177,7 @@ export default function ProductPage() {
           ease: "power3.out",
         }
       );
+
       gsap.fromTo(
         infoRef.current,
         { x: 60, opacity: 0 },
@@ -105,7 +226,32 @@ export default function ProductPage() {
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [loading, displayProduct]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-red-500">{error}</p>
+        <Button onClick={() => window.location.reload()}>إعادة المحاولة</Button>
+      </div>
+    );
+  }
+
+  if (!displayProduct) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>المنتج غير موجود</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-white relative text-gray-800">
@@ -132,11 +278,19 @@ export default function ProductPage() {
           </Link>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-            <ProductImage ref={imageRef} product={product} />
+            <ProductImage ref={imageRef} product={displayProduct} />
             <div ref={infoRef} className="flex flex-col gap-4">
-              <ProductDetails product={product} />
-              <ProductActions product={product}>
-                <OrderDialog product={product} />
+              <ProductDetails product={displayProduct} />
+              <ProductActions product={displayProduct}>
+                <OrderDialog
+                  product={displayProduct}
+                  open={orderDialogOpen}
+                  onOpenChange={setOrderDialogOpen}
+                  onCreateOrder={handleCreateOrder}
+                  isSubmitting={orderSubmitting}
+                  error={orderError}
+                  success={orderSuccess}
+                />
               </ProductActions>
             </div>
           </div>
@@ -212,7 +366,7 @@ export default function ProductPage() {
                         {p.description}
                       </p>
                       <div className="flex flex-wrap gap-1.5 mt-1">
-                        {p.sizes.slice(0, 4).map((size) => (
+                        {p.sizes.slice(0, 4).map((size: any) => (
                           <span
                             key={size}
                             className="text-xs border border-gray-200 rounded-md px-2 py-0.5 bg-gray-50"

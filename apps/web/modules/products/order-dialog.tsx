@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,22 +11,40 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ShoppingCart, Loader2 } from "lucide-react";
+import { ShoppingCart, Loader2, CheckCircle, AlertCircle } from "lucide-react";
 import { useController, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LocationSelector } from "./location-selector";
-import { Product } from "@/lib/product-data"
 import { PhoneInput } from "@/components/ui/phone-input";
 import { orderSchema, OrderFormValues } from "@/lib/product-utils";
+import { Product } from "@/lib/product-data";
 
 interface OrderDialogProps {
   product: Product;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCreateOrder: (data: {
+    first_name: string;
+    last_name: string;
+    phone: string;
+    state: string;
+    items: { product_id: number; quantity: number; price: number }[];
+  }) => Promise<any>;
+  isSubmitting: boolean;
+  error: string | null;
+  success: boolean;
 }
 
-export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
-  const [loading, setLoading] = useState(false);
+export function OrderDialog({
+  product,
+  open,
+  onOpenChange,
+  onCreateOrder,
+  isSubmitting,
+  error,
+  success,
+}: OrderDialogProps) {
+  const [localError, setLocalError] = useState<string | null>(null);
 
   const {
     register,
@@ -49,16 +68,36 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
   const wilayaId = watch("wilayaId");
   const communeId = watch("communeId");
 
-  const onSubmit = (data: OrderFormValues) => {
-    console.log(" Order Data:", {
-      ...data,
-      product: product.name,
-      productId: product.id,
-      price: product.price,
-    });
-    alert("تم ارسال الطلب ");
-    onOpenChange(false);
-    reset();
+  useEffect(() => {
+    if (!open) {
+      setLocalError(null);
+      reset();
+    }
+  }, [open, reset]);
+
+  const onSubmit = async (data: OrderFormValues) => {
+    setLocalError(null);
+
+    const orderPayload = {
+      first_name: data.firstName,
+      last_name: data.lastName,
+      phone: data.phone,
+      state: data.communeId || data.wilayaId,
+      items: [
+        {
+          product_id: product.id,
+          quantity: 1,
+          price: product.price,
+        },
+      ],
+    };
+
+    try {
+      await onCreateOrder(orderPayload as any);
+      onOpenChange(false);
+    } catch (err : any) {
+      setLocalError(err.message || "حدث خطأ أثناء إنشاء الطلب");
+    }
   };
 
   const handleWilayaSelect = (id: string) => {
@@ -74,6 +113,8 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
     name: "phone",
     control,
   });
+
+  const displayError = error || localError;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,6 +136,13 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
           <p className="text-center text-sm text-muted-foreground">
             {product.name}
           </p>
+          {success && (
+            <div className="flex items-center gap-2 justify-center p-2  mt-2">
+              <CheckCircle className="w-5 h-5" />
+              <span>تم إنشاء الطلب بنجاح</span>
+            </div>
+          )}
+          
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -108,6 +156,7 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
                 placeholder="أدخل اسمك"
                 {...register("firstName")}
                 aria-invalid={!!errors.firstName}
+                disabled={isSubmitting || success}
               />
               {errors.firstName && (
                 <p className="text-sm text-red-500 mt-1">{errors.firstName.message}</p>
@@ -123,6 +172,7 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
                 placeholder="أدخل اللقب"
                 {...register("lastName")}
                 aria-invalid={!!errors.lastName}
+                disabled={isSubmitting || success}
               />
               {errors.lastName && (
                 <p className="text-sm text-red-500 mt-1">{errors.lastName.message}</p>
@@ -140,6 +190,7 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
               value={phoneField.value}
               onChange={phoneField.onChange}
               aria-invalid={!!errors.phone}
+              disabled={isSubmitting || success}
             />
             {errors.phone && (
               <p className="text-sm text-red-500 mt-1">{errors.phone.message}</p>
@@ -154,8 +205,20 @@ export function OrderDialog({ product, open, onOpenChange }: OrderDialogProps) {
             errors={errors}
           />
 
-          <Button type="submit" className="w-full rounded-full gap-2" size="lg">
-            تأكيد الطلب
+          <Button
+            type="submit"
+            className="w-full rounded-full gap-2"
+            size="lg"
+            disabled={isSubmitting || success}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                جاري الإرسال...
+              </>
+            ) : (
+              "تأكيد الطلب"
+            )}
           </Button>
         </form>
       </DialogContent>

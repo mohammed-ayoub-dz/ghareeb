@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"os"
 	"strings"
 
@@ -8,9 +9,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-
 func AuthMiddleware() fiber.Handler {
 	return func(c fiber.Ctx) error {
+
 		authHeader := c.Get("Authorization")
 		var tokenString string
 
@@ -27,14 +28,15 @@ func AuthMiddleware() fiber.Handler {
 
 		if tokenString == "" {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized - missing token",
+				"error": "غير مصرح - الرمز مفقود",
 			})
 		}
 
 		secret := os.Getenv("JWT_SECRET")
+		fmt.Println(secret)
 		if secret == "" {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "Server misconfiguration",
+				"error": "خطأ في تهيئة الخادم",
 			})
 		}
 
@@ -47,7 +49,7 @@ func AuthMiddleware() fiber.Handler {
 
 		if err != nil || !token.Valid {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized - invalid or expired token",
+				"error": "غير مصرح - رمز غير صالح أو منتهي الصلاحية",
 			})
 		}
 

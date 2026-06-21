@@ -27,13 +27,13 @@ func InitRedis() error {
 		Addr:     host + ":" + port,
 		Password: password,
 		DB:       0,
-	})
+	}) 
 
 	_, err := RedisClient.Ping(Ctx).Result()
 	return err
 }
 
-func SetJSON(key string, value interface{}, expiration time.Duration) error {
+func SetJSON(key string, value any, expiration time.Duration) error {
 	data, err := json.Marshal(value)
 	if err != nil {
 		return err
@@ -41,7 +41,7 @@ func SetJSON(key string, value interface{}, expiration time.Duration) error {
 	return RedisClient.Set(Ctx, key, data, expiration).Err()
 }
 
-func GetJSON(key string, dest interface{}) error {
+func GetJSON(key string, dest any) error {
 	data, err := RedisClient.Get(Ctx, key).Bytes()
 	if err != nil {
 		return err

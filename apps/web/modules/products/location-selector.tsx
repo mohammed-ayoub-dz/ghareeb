@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState, useMemo } from "react";
@@ -21,13 +22,29 @@ import { binarySearch } from "@/lib/product-utils";
 import { wilaya as wilayasData } from "./data/wilaya";
 import { commune as communesData } from "./data/commune";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { FieldErrors } from "react-hook-form";
+
+interface Wilaya {
+  id: number;
+  name_ar: string;
+  [key: string]: any;
+}
+
+interface Commune {
+  id: string;
+  ar_name: string;
+  wilaya_id: string; 
+  [key: string]: any;
+}
+
 
 interface LocationSelectorProps {
   wilayaId: string;
   communeId: string;
   onWilayaSelect: (id: string) => void;
   onCommuneSelect: (id: string) => void;
-  errors: any;
+  errors: any; 
+   [key: string]: any;
 }
 
 export function LocationSelector({
@@ -40,7 +57,7 @@ export function LocationSelector({
   const [wilayaSearch, setWilayaSearch] = useState("");
   const [communeSearch, setCommuneSearch] = useState("");
 
-  const wilayaArray = useMemo(() => {
+  const wilayaArray = useMemo<Wilaya[]>(() : any => {
     if (!wilayasData) return [];
     if (Array.isArray(wilayasData)) return wilayasData;
     if (typeof wilayasData === "object") {
@@ -51,15 +68,13 @@ export function LocationSelector({
         return wilayasData.data;
       }
       const values = Object.values(wilayasData);
-      if (values.some(v => Array.isArray(v))) {
-        const found = values.find(v => Array.isArray(v) && v.length > 0);
-        if (found) return found;
-      }
+      const found = values.find((v) => Array.isArray(v) && v.length > 0) as Wilaya[] | undefined;
+      if (found) return found;
     }
     return [];
   }, []);
 
-  const communeArray = useMemo(() => {
+  const communeArray = useMemo<Commune[]>(() => {
     if (!communesData) return [];
     if (Array.isArray(communesData)) return communesData;
     if (typeof communesData === "object") {
@@ -70,27 +85,25 @@ export function LocationSelector({
         return communesData.data;
       }
       const values = Object.values(communesData);
-      if (values.some(v => Array.isArray(v))) {
-        const found = values.find(v => Array.isArray(v) && v.length > 0);
-        if (found) return found;
-      }
+      const found = values.find((v): v is Commune[] => Array.isArray(v) && v.length > 0);
+      if (found) return found;
     }
     return [];
   }, []);
 
   const filteredWilayas = useMemo(() => {
-    return binarySearch(wilayaArray, "name_ar", wilayaSearch);
+    return binarySearch<Wilaya>(wilayaArray, "name_ar", wilayaSearch);
   }, [wilayaArray, wilayaSearch]);
 
   const filteredCommunes = useMemo(() => {
     const wilayaCommunes = wilayaId
-      ? communeArray.filter((c) => c.wilaya_id === wilayaId)
+      ? communeArray.filter((c) => String(c.wilaya_id) === wilayaId)
       : [];
-    return binarySearch(wilayaCommunes, "ar_name", communeSearch);
+    return binarySearch<Commune>(wilayaCommunes, "ar_name", communeSearch);
   }, [communeArray, wilayaId, communeSearch]);
 
   const getCommuneName = (id: string) => {
-    const commune = filteredCommunes.find((c) => c.id === id);
+    const commune = filteredCommunes.find((c) => String(c.id) === id);
     return commune?.ar_name || "";
   };
 
@@ -123,7 +136,7 @@ export function LocationSelector({
                 onValueChange={setWilayaSearch}
               />
               <CommandList>
-                <ScrollArea className="h-72">
+                <ScrollArea>
                   {filteredWilayas.length > 0 ? (
                     <CommandGroup>
                       {filteredWilayas.map((wilaya, index) => (
@@ -158,7 +171,7 @@ export function LocationSelector({
             </Command>
           </PopoverContent>
         </Popover>
-        {errors.wilayaId && (
+        {errors.wilayaId as any && (
           <p className="text-sm text-red-500 mt-1">{errors.wilayaId.message}</p>
         )}
       </div>
@@ -189,15 +202,15 @@ export function LocationSelector({
                   onValueChange={setCommuneSearch}
                 />
                 <CommandList>
-                  <ScrollArea className="h-72">
+                  <ScrollArea>
                     {filteredCommunes.length > 0 ? (
                       <CommandGroup>
                         {filteredCommunes.map((commune, index) => (
                           <CommandItem
                             key={commune.id}
-                            value={commune.id}
+                            value={String(commune.id)}
                             onSelect={() => {
-                              onCommuneSelect(commune.id);
+                              onCommuneSelect(String(commune.id));
                               setCommuneSearch("");
                             }}
                           >
@@ -208,7 +221,7 @@ export function LocationSelector({
                             <Check
                               className={cn(
                                 "mr-auto h-4 w-4",
-                                commune.id === communeId
+                                String(commune.id) === communeId
                                   ? "opacity-100"
                                   : "opacity-0"
                               )}

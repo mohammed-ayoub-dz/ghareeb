@@ -45,7 +45,7 @@ func RateLimiter(config ...RateLimiterConfig) fiber.Handler {
 		if count > int64(cfg.MaxRequests) {
 			ttl, _ := cache.RedisClient.TTL(cache.Ctx, key).Result()
 			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
-				"error":       "Too many requests, please try again later",
+				"error":       "لقد ارسلت الكثير من الطلبات لحماية الموقع انتظر ثواني فقط و اعد تحميل الصفحة من جديد",
 				"retry_after": int(ttl.Seconds()),
 			})
 		}

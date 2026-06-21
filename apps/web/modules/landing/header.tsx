@@ -2,14 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Menu, X } from "lucide-react";
+import InstaIcon from "./insta-icon";
 
 export default function HeaderSection() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const pathname = usePathname();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -19,33 +16,8 @@ export default function HeaderSection() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768) {
-        setIsMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [isMobileMenuOpen]);
-
-  const navLinks = [
-    { name: "الرئيسية", href: "/" },
-    { name: "منتجاتنا", href: "/products" },
-    { name: "خدماتنا", href: "/services" },
-    { name: "اتصل بنا", href: "/contact" },
-  ];
+  
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-4 pointer-events-none">
@@ -68,95 +40,28 @@ export default function HeaderSection() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`
-                    relative px-4 py-2 text-sm lg:text-base font-medium rounded-full
-                    transition-all duration-200 ease-out
-                    ${
-                      isActive
-                        ? "bg-muted"
-                        : ""
-                    }
-                  `}
-                >
-                  {link.name}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
+         
 
           <div className="flex items-center gap-2">
+           
+            <Link href={"https://www.instagram.com/ghareeb.brand1/"} target="_blank">
+
             <Button
               variant="outline"
               size="icon"
               className="relative rounded-fulltransition-all duration-200 hover:scale-105"
-              aria-label="عربة التسوق"
             >
-              <ShoppingCart className="h-5 w-5" />
+              <InstaIcon />
              
             </Button>
+</Link>
+              
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden rounded-full  transition-all duration-200"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label={isMobileMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
-            >
-              {isMobileMenuOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
-            </Button>
+          
           </div>
         </div>
 
-        <div
-          className={`
-            md:hidden absolute top-full left-0 right-0 mt-3 mx-4
-            transform transition-all duration-300 ease-out origin-top
-            ${
-              isMobileMenuOpen
-                ? "opacity-100 scale-100 pointer-events-auto"
-                : "opacity-0 scale-95 pointer-events-none"
-            }
-          `}
-        >
-          <div className=" backdrop-blur-xl rounded-2xl shadow-xl  overflow-hidden">
-            <nav className="flex flex-col py-2">
-              {navLinks.map((link) => {
-                const isActive = pathname === link.href;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={`
-                      px-6 py-3 text-right text-base font-medium transition-colors duration-150
-                      ${
-                        isActive
-                          ? "bg-muted"
-                          : ""
-                      }
-                    `}
-                  >
-                    {link.name}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
+   
       </div>
     </header>
   );

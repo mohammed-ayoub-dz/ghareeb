@@ -1,4 +1,5 @@
-export const commune = [
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export const commune : any = [
   {
     id: "1",
     post_code: "01001",
