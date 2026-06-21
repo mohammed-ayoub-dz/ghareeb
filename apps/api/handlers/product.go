@@ -14,7 +14,7 @@ func sendJSON(c fiber.Ctx, status int, data interface{}) error {
 	c.Set("Content-Type", "application/json")
 	raw, err := json.Marshal(data)
 	if err != nil {
-		return c.Status(500).SendString(`{"error":"failed to encode JSON"}`)
+		return c.Status(500).SendString(`{"error":"failed to encode JSON"}`) //
 	}
 	return c.Status(status).SendString(string(raw))
 }
