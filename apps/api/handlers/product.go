@@ -8,7 +8,7 @@ import (
 	"github.com/mohammed-ayoub-dz/ghareeb/database"
 	"github.com/mohammed-ayoub-dz/ghareeb/models"
 )
-
+//
 func GetProducts(c fiber.Ctx) error {//
 	var products []models.Product
 	cacheKey := "products:all"
