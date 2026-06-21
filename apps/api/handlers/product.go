@@ -22,7 +22,9 @@ func GetProducts(c fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "فشل في جلب المنتجات"})
 	}
 
-	_ = cache.SetJSON(cacheKey, products, 5*time.Minute)
+	if len(products) > 0 {
+		_ = cache.SetJSON(cacheKey, products, 5*time.Minute)
+	}
 
 	return c.JSON(products)
 }
