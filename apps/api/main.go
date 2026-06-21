@@ -95,7 +95,10 @@ func main() {
 	orderGroup.Get("/:id", middleware.AuthMiddleware(), handlers.GetOrder)
 	orderGroup.Put("/:id", middleware.AuthMiddleware(), handlers.UpdateOrder)
 	orderGroup.Delete("/:id", middleware.AuthMiddleware(), handlers.DeleteOrder)
-
-		log.Fatal(app.Listen(":8080")) //
-
+    port := os.Getenv("PORT")
+    if port == "" {
+		port = "8080"
+	}
+	log.Printf("Server starting on port %s", port)
+	log.Fatal(app.Listen("0.0.0.0:" + port))
 }
