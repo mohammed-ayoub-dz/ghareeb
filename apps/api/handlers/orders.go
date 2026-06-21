@@ -217,4 +217,4 @@ func DeleteOrder(c fiber.Ctx) error {
 	_ = cache.Delete("order:" + id)
 
 	return c.SendStatus(204)
-}
+} //
