@@ -37,7 +37,7 @@ interface Product {
   updated_at?: string;
 }
 
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = 'https://ghareeb-production.up.railway.app/api';
 
 export default function ProductsManagePage() {
   const [products, setProducts] = useState<Product[]>([]);

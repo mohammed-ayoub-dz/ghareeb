@@ -44,12 +44,12 @@ interface Order {
   updated_at?: string;
 }
 
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = 'https://ghareeb-production.up.railway.app/api';
 
 export default function OrdersManagePage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [_error, setError] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
 
