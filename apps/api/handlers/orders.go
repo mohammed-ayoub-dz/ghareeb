@@ -24,7 +24,10 @@ func GetOrders(c fiber.Ctx) error {
 
 	
 
-	_ = cache.SetJSON(cacheKey, orders, 5*time.Minute)
+	if len(orders) > 0 {
+		_ = cache.SetJSON(cacheKey, orders, 5*time.Minute)
+	}
+
 
 	return c.JSON(orders)
 }
