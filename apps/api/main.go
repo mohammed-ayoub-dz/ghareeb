@@ -95,5 +95,4 @@ func main() {
 	orderGroup.Get("/:id", middleware.AuthMiddleware(), handlers.GetOrder)
 	orderGroup.Put("/:id", middleware.AuthMiddleware(), handlers.UpdateOrder)
 	orderGroup.Delete("/:id", middleware.AuthMiddleware(), handlers.DeleteOrder)
-	log.Fatal(app.Listen(":8080"))
 }
