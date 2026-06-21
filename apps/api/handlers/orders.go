@@ -10,28 +10,26 @@ import (
 )
 
 func GetOrders(c fiber.Ctx) error {
-	var orders []models.Order
+	orders := make([]models.Order, 0)
 	cacheKey := "orders:all"
 
 	err := cache.GetJSON(cacheKey, &orders)
 	if err == nil {
-		return c.JSON(orders)
+		return c.Status(200).JSON(orders)
 	}
 
 	if err := database.DB.Preload("Items").Order("created_at DESC").Find(&orders).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "فشل في جلب الطلبات" , "message" : err})
+		return c.Status(500).JSON(fiber.Map{"error": "فشل في جلب الطلبات", "message": err.Error()})
 	}
 
-	
-
-	if len(orders) > 0 {
-		_ = cache.SetJSON(cacheKey, orders, 5*time.Minute)
+	if len(orders) == 0 {
+		return c.Status(200).JSON(make([]models.Order, 0))
 	}
 
+	_ = cache.SetJSON(cacheKey, orders, 5*time.Minute)
 
-	return c.JSON(orders)
+	return c.Status(200).JSON(orders)
 }
-
 func GetOrder(c fiber.Ctx) error {
 	id := c.Params("id")
 	cacheKey := "order:" + id
@@ -50,6 +48,7 @@ func GetOrder(c fiber.Ctx) error {
 
 	return c.JSON(order)
 }
+
 
 func CreateOrder(c fiber.Ctx) error {
 	var input struct {
@@ -102,9 +101,6 @@ func CreateOrder(c fiber.Ctx) error {
 	if err := tx.Commit().Error; err != nil {
 		tx.Rollback()
 		return c.Status(500).JSON(fiber.Map{"error": "فشل في حفظ الطلب"})
-	}
-
-	if err := database.DB.Preload("Items").First(&order, order.ID).Error; err != nil {
 	}
 
 	_ = cache.Delete("orders:all")
@@ -179,14 +175,13 @@ func UpdateOrder(c fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "فشل في حفظ التغييرات"})
 	}
 
-	if err := database.DB.Preload("Items").First(&order, order.ID).Error; err != nil {
-	}
-
 	_ = cache.Delete("orders:all")
 	_ = cache.Delete("order:" + id)
 
-	return c.JSON(order)
+	return c.Status(200).JSON(order)
 }
+
+
 
 func DeleteOrder(c fiber.Ctx) error {
 	id := c.Params("id")
@@ -217,4 +212,4 @@ func DeleteOrder(c fiber.Ctx) error {
 	_ = cache.Delete("order:" + id)
 
 	return c.SendStatus(204)
-} //
+}
