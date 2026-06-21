@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ShoppingCart, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { ShoppingCart, Loader2, CheckCircle } from "lucide-react";
 import { useController, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LocationSelector } from "./location-selector";

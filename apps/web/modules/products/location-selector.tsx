@@ -22,7 +22,6 @@ import { binarySearch } from "@/lib/product-utils";
 import { wilaya as wilayasData } from "./data/wilaya";
 import { commune as communesData } from "./data/commune";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { FieldErrors } from "react-hook-form";
 
 interface Wilaya {
   id: number;

@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { ShoppingCart, Star, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { API } from "@/lib/api";
 
 gsap.registerPlugin(ScrollTrigger);
