@@ -82,11 +82,11 @@ func main() {
 	api := app.Group("/api")
 
 	productGroup := api.Group("/products")
-	productGroup.Get("/", publicLimiter, handlers.GetProducts)
-	productGroup.Get("/:id", publicLimiter, handlers.GetProduct)
-	productGroup.Post("/", middleware.AuthMiddleware(), authLimiter, handlers.CreateProduct)
-	productGroup.Put("/:id", middleware.AuthMiddleware(), authLimiter, handlers.UpdateProduct)
-	productGroup.Delete("/:id", middleware.AuthMiddleware(), authLimiter, handlers.DeleteProduct)
+	productGroup.Get("/",  handlers.GetProducts)
+	productGroup.Get("/:id", handlers.GetProduct)
+	productGroup.Post("/", middleware.AuthMiddleware(),  handlers.CreateProduct)
+	productGroup.Put("/:id", middleware.AuthMiddleware(),  handlers.UpdateProduct)
+	productGroup.Delete("/:id", middleware.AuthMiddleware(),  handlers.DeleteProduct)
 
 	orderGroup := api.Group("/orders")
 	orderGroup.Use(authLimiter)
