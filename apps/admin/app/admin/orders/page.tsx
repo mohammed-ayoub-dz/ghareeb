@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/select';
 import { Trash2, Loader2, Copy } from 'lucide-react';
 import { toast } from "sonner";
-import axios from 'axios';
+import api from '@/lib/axios';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { wilaya } from './wilaya';
 
@@ -44,8 +44,6 @@ interface Order {
   updated_at?: string;
 }
 
-const API_BASE = 'https://ghareeb-production.up.railway.app/api';
-
 export default function OrdersManagePage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,9 +54,7 @@ export default function OrdersManagePage() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_BASE}/orders`, {
-        withCredentials: true,
-      });
+      const response = await api.get('/orders');
       setOrders(response.data);
     } catch (err: any) {
       const message = err.response?.data?.error || err.message || 'فشل تحميل الطلبات';
@@ -81,10 +77,7 @@ export default function OrdersManagePage() {
 
       const updatedData = { ...orderToUpdate, status: newStatus };
 
-      await axios.put(`${API_BASE}/orders/${id}`, updatedData, {
-        headers: { 'Content-Type': 'application/json' },
-        withCredentials: true,
-      });
+      await api.put(`/orders/${id}`, updatedData);
 
       setOrders(prev => prev.map(o => o.id === id ? { ...o, status: newStatus } : o));
       toast('تم تحديث حالة الطلب بنجاح');
@@ -105,9 +98,7 @@ export default function OrdersManagePage() {
   const handleDelete = async () => {
     if (!orderToDelete) return;
     try {
-      await axios.delete(`${API_BASE}/orders/${orderToDelete.id}`, {
-        withCredentials: true,
-      });
+      await api.delete(`/orders/${orderToDelete.id}`);
       toast('تم حذف الطلب بنجاح');
       await fetchOrders();
     } catch (err: any) {
