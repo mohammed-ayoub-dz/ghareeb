@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Pencil, Trash2, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
-import axios from 'axios'; 
+import api from '@/lib/axios'; 
 
 interface Product {
   id: number;
@@ -36,8 +36,6 @@ interface Product {
   created_at?: string;
   updated_at?: string;
 }
-
-const API_BASE = 'https://ghareeb-production.up.railway.app/api';
 
 export default function ProductsManagePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -60,9 +58,7 @@ export default function ProductsManagePage() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_BASE}/products`, {
-        withCredentials: true,
-      });
+      const response = await api.get('/products'); 
       setProducts(response.data);
     } catch (err: any) {
       const message = err.response?.data?.error || err.message || 'Failed to load products';
@@ -103,29 +99,20 @@ export default function ProductsManagePage() {
     setError(null);
 
     try {
-      const url = editingId
-        ? `${API_BASE}/products/${editingId}`
-        : `${API_BASE}/products`;
+      const url = editingId ? `/products/${editingId}` : '/products';
       const method = editingId ? 'put' : 'post';
 
-      const response = await axios({
+      const response = await api({
         method,
         url,
         data: formData,
-        headers: { 'Content-Type': 'application/json' },
-        withCredentials: true,
       });
 
-      console.log(response);
-
-      
       toast(editingId ? 'تم تحديث المنتج بنجاح' : 'تم إضافة المنتج بنجاح');
       await fetchProducts();
       resetForm();
     } catch (err: any) {
       const message = err.response?.data?.error || err.message || 'Operation failed';
-
-      console.log(err.response);
       setError(message);
       toast(message);
     } finally {
@@ -136,9 +123,7 @@ export default function ProductsManagePage() {
   const handleDelete = async () => {
     if (!productToDelete) return;
     try {
-      await axios.delete(`${API_BASE}/products/${productToDelete.id}`, {
-        withCredentials: true,
-      });
+      await api.delete(`/products/${productToDelete.id}`);
       toast('تم حذف المنتج بنجاح');
       await fetchProducts();
     } catch (err: any) {
