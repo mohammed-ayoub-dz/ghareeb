@@ -67,17 +67,17 @@ func main() {
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
-	publicLimiter := middleware.RateLimiter(middleware.RateLimiterConfig{
-		MaxRequests: 5,
-		Window:      1 * time.Minute,
-		KeyPrefix:   "rate_limit_public:",
-	})
+	//publicLimiter := middleware.RateLimiter(middleware.RateLimiterConfig{
+	//	MaxRequests: 5,
+//		Window:      1 * time.Minute,
+//		KeyPrefix:   "rate_limit_public:",
+//	})
 
-	authLimiter := middleware.RateLimiter(middleware.RateLimiterConfig{
-		MaxRequests: 30,
-		Window:      1 * time.Minute,
-		KeyPrefix:   "rate_limit_auth:",
-	})
+	//authLimiter := middleware.RateLimiter(middleware.RateLimiterConfig{
+	//	MaxRequests: 30,
+	//	Window:      1 * time.Minute,
+		//KeyPrefix:   "rate_limit_auth:",
+	//})
 
 	api := app.Group("/api")
 
