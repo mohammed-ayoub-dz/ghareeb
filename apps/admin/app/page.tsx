@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { FlipWordsComponent } from '@/modules/auth/flip-words';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
 const loginSchema = z.object({
   username: z.string().min(3, 'يجب أن يحتوي اسم المستخدم على 3 أحرف على الأقل'),
@@ -74,8 +75,12 @@ export default function RegisterPage() {
 
       const result = await response.json();
 
-      console.log(result);
-
+      if (response.ok && result.token) {
+        localStorage.setItem('token', result.token); 
+      } else {
+        console.error('Login failed:', result.error);
+        toast(result.error || 'فشل تسجيل الدخول');
+      }
       if (!response.ok) {
         throw new Error(result.error || 'فشل تسجيل الدخول');
       }
