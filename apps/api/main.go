@@ -4,7 +4,6 @@ import (
 	"log"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
@@ -67,36 +66,25 @@ func main() {
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
-	//publicLimiter := middleware.RateLimiter(middleware.RateLimiterConfig{
-	//	MaxRequests: 5,
-//		Window:      1 * time.Minute,
-//		KeyPrefix:   "rate_limit_public:",
-//	})
-
-	//authLimiter := middleware.RateLimiter(middleware.RateLimiterConfig{
-	//	MaxRequests: 30,
-	//	Window:      1 * time.Minute,
-		//KeyPrefix:   "rate_limit_auth:",
-	//})
-
+	
 	api := app.Group("/api")
 
 	productGroup := api.Group("/products")
-	productGroup.Get("/",  handlers.GetProducts)
+	productGroup.Get("/", handlers.GetProducts)
 	productGroup.Get("/:id", handlers.GetProduct)
-	productGroup.Post("/", middleware.AuthMiddleware(),  handlers.CreateProduct)
-	productGroup.Put("/:id", middleware.AuthMiddleware(),  handlers.UpdateProduct)
-	productGroup.Delete("/:id", middleware.AuthMiddleware(),  handlers.DeleteProduct)
+	productGroup.Post("/", middleware.AuthMiddleware(), handlers.CreateProduct)
+	productGroup.Put("/:id", middleware.AuthMiddleware(), handlers.UpdateProduct)
+	productGroup.Delete("/:id", middleware.AuthMiddleware(), handlers.DeleteProduct)
 
 	orderGroup := api.Group("/orders")
-	orderGroup.Use(authLimiter)
 	orderGroup.Post("/", handlers.CreateOrder)
 	orderGroup.Get("/", middleware.AuthMiddleware(), handlers.GetOrders)
 	orderGroup.Get("/:id", middleware.AuthMiddleware(), handlers.GetOrder)
 	orderGroup.Put("/:id", middleware.AuthMiddleware(), handlers.UpdateOrder)
 	orderGroup.Delete("/:id", middleware.AuthMiddleware(), handlers.DeleteOrder)
-    port := os.Getenv("PORT")
-    if port == "" {
+
+	port := os.Getenv("PORT")
+	if port == "" {
 		port = "8080"
 	}
 	log.Printf("Server starting on port %s", port)
